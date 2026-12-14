@@ -1,0 +1,72 @@
+<Window x:Class="SoundSnip.Views.TrayMenuWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        ShowInTaskbar="False"
+        Topmost="True"
+        FontFamily="Segoe UI"
+        Deactivated="Window_Deactivated"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style x:Key="TrayMenuItemStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#EEF2FA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#28354C"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#31415E"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Foreground" Value="#6F7D96"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Margin="10"
+            MinWidth="196"
+            Background="#F71C2433"
+            BorderBrush="#35425C"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="5">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.55" Color="Black"/>
+        </Border.Effect>
+
+        <StackPanel>
+            <Button Content="Open floating bar" Style="{StaticResource TrayMenuItemStyle}" Click="ShowBar_Click"/>
+            <Button Content="List all recordings" Style="{StaticResource TrayMenuItemStyle}" Click="ListAll_Click"/>
+            <Button Content="Settings..." Style="{StaticResource TrayMenuItemStyle}" Click="Settings_Click"/>
+            <Button x:Name="RecordActionBtn" Content="Start recording" Style="{StaticResource TrayMenuItemStyle}" Click="ToggleRecord_Click"/>
+
+            <Rectangle Height="1" Fill="#2D384E" Margin="8,4"/>
+
+            <Button Content="Quit" Style="{StaticResource TrayMenuItemStyle}" Click="Quit_Click"/>
+        </StackPanel>
+    </Border>
+</Window>

@@ -1,0 +1,12 @@
+# Build outputs
+bin/
+obj/
+publish/
+publish-standalone/
+
+# User & IDE files
+.vs/
+*.user
+*.suo
+*.cache
+settings.json

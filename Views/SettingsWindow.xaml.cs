@@ -1,0 +1,159 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using SoundSnip.Models;
+
+namespace SoundSnip.Views;
+
+public partial class SettingsWindow : Window
+{
+    private readonly AppSettings _settings;
+    private uint _capturedModifiers;
+    private int _capturedVirtualKey;
+
+    public SettingsWindow(
+        AppSettings settings,
+        List<AudioDeviceItem> devices,
+        List<ExportFormatOption> formats)
+    {
+        InitializeComponent();
+        Services.WindowThemeHelper.ApplyDarkTitleBar(this);
+
+        _settings = settings;
+        _capturedModifiers = settings.HotkeyModifiers;
+        _capturedVirtualKey = settings.HotkeyVirtualKey;
+
+        HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
+
+        DeviceCombo.ItemsSource = devices;
+        var selectedDev = devices.FirstOrDefault(d => d.Id == settings.SelectedDeviceId) ?? devices.FirstOrDefault();
+        DeviceCombo.SelectedItem = selectedDev;
+
+        FormatCombo.ItemsSource = formats;
+        var selectedFmt = formats.FirstOrDefault(f => f.Format == settings.DefaultFormat) ?? formats.FirstOrDefault();
+        FormatCombo.SelectedItem = selectedFmt;
+
+        foreach (ComboBoxItem item in BitrateCombo.Items)
+        {
+            if (int.TryParse(item.Tag?.ToString(), out int kbps) && kbps == settings.ExportBitrateKbps)
+            {
+                BitrateCombo.SelectedItem = item;
+                break;
+            }
+        }
+        BitrateCombo.SelectedIndex = BitrateCombo.SelectedIndex < 0 ? 1 : BitrateCombo.SelectedIndex;
+
+        OutputDirBox.Text = settings.OutputDirectory;
+        AlwaysOnTopCheck.IsChecked = settings.AlwaysOnTop;
+        AutoOpenListCheck.IsChecked = settings.AutoOpenListAfterStop;
+    }
+
+    private void HotkeyBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        HotkeyHintText.Text = "Listening... Press any key or modifier + key now.";
+    }
+
+    private void HotkeyBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        HotkeyHintText.Text = "Click the box above and press any key or combo (e.g. PrintScreen, F9, Ctrl+Shift+R).";
+    }
+
+    private void HotkeyBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        e.Handled = true;
+
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        // Ignore lone modifier keys
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
+            or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.DeadCharProcessed)
+        {
+            return;
+        }
+
+        uint mods = 0;
+        var kbMods = Keyboard.Modifiers;
+        if (kbMods.HasFlag(ModifierKeys.Control)) mods |= 0x0002;
+        if (kbMods.HasFlag(ModifierKeys.Alt)) mods |= 0x0001;
+        if (kbMods.HasFlag(ModifierKeys.Shift)) mods |= 0x0004;
+        if (kbMods.HasFlag(ModifierKeys.Windows)) mods |= 0x0008;
+
+        int vk = KeyInterop.VirtualKeyFromKey(key);
+        if (vk <= 0) return;
+
+        _capturedModifiers = mods;
+        _capturedVirtualKey = vk;
+        HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
+        HotkeyHintText.Text = $"Shortcut set to: {HotkeyBox.Text}";
+    }
+
+    private void UsePrintScreen_Click(object sender, RoutedEventArgs e)
+    {
+        _capturedModifiers = 0;
+        _capturedVirtualKey = KeyInterop.VirtualKeyFromKey(Key.Snapshot);
+        HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
+        HotkeyHintText.Text = "Shortcut set to PrintScreen (single key).";
+    }
+
+    private void BrowseFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dialog = new System.Windows.Forms.FolderBrowserDialog
+        {
+            Description = "Select default folder for saved recordings",
+            SelectedPath = OutputDirBox.Text,
+            UseDescriptionForTitle = true
+        };
+
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            OutputDirBox.Text = dialog.SelectedPath;
+        }
+    }
+
+    private void AboutLink_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = e.Uri.AbsoluteUri,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+            // Ignore browser launch errors
+        }
+        e.Handled = true;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.HotkeyModifiers = _capturedModifiers;
+        _settings.HotkeyVirtualKey = _capturedVirtualKey;
+
+        if (DeviceCombo.SelectedItem is AudioDeviceItem dev)
+            _settings.SelectedDeviceId = dev.Id;
+
+        if (FormatCombo.SelectedItem is ExportFormatOption fmt)
+            _settings.DefaultFormat = fmt.Format;
+
+        if (BitrateCombo.SelectedItem is ComboBoxItem br && int.TryParse(br.Tag?.ToString(), out int kbps))
+            _settings.ExportBitrateKbps = kbps;
+
+        if (!string.IsNullOrWhiteSpace(OutputDirBox.Text))
+            _settings.OutputDirectory = OutputDirBox.Text.Trim();
+
+        _settings.AlwaysOnTop = AlwaysOnTopCheck.IsChecked == true;
+        _settings.AutoOpenListAfterStop = AutoOpenListCheck.IsChecked == true;
+
+        DialogResult = true;
+        Close();
+    }
+
+    private static string FormatHotkey(uint mods, int vk)
+    {
+        var temp = new AppSettings { HotkeyModifiers = mods, HotkeyVirtualKey = vk };
+        return temp.GetHotkeyDisplayString();
+    }
+}
