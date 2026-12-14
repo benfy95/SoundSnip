@@ -52,6 +52,7 @@ public partial class SettingsWindow : Window
         OutputDirBox.Text = settings.OutputDirectory;
         AlwaysOnTopCheck.IsChecked = settings.AlwaysOnTop;
         AutoOpenListCheck.IsChecked = settings.AutoOpenListAfterStop;
+        ConfirmDeleteTrackCheck.IsChecked = settings.ConfirmDeleteTrack;
     }
 
     private void HotkeyBox_GotFocus(object sender, RoutedEventArgs e)
@@ -92,12 +93,12 @@ public partial class SettingsWindow : Window
         HotkeyHintText.Text = LocalizationService.Instance.F("SettingsShortcutSet", HotkeyBox.Text);
     }
 
-    private void UsePrintScreen_Click(object sender, RoutedEventArgs e)
+    private void ResetShortcut_Click(object sender, RoutedEventArgs e)
     {
-        _capturedModifiers = 0;
-        _capturedVirtualKey = KeyInterop.VirtualKeyFromKey(Key.Snapshot);
+        _capturedModifiers = 0x0001; // MOD_ALT
+        _capturedVirtualKey = KeyInterop.VirtualKeyFromKey(Key.R);
         HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
-        HotkeyHintText.Text = LocalizationService.Instance.T("SettingsShortcutPrintScreen");
+        HotkeyHintText.Text = LocalizationService.Instance.T("SettingsShortcutReset");
     }
 
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
@@ -154,6 +155,7 @@ public partial class SettingsWindow : Window
 
         _settings.AlwaysOnTop = AlwaysOnTopCheck.IsChecked == true;
         _settings.AutoOpenListAfterStop = AutoOpenListCheck.IsChecked == true;
+        _settings.ConfirmDeleteTrack = ConfirmDeleteTrackCheck.IsChecked == true;
 
         DialogResult = true;
         Close();

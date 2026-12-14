@@ -83,14 +83,17 @@ public class WaveformTrimmerControl : FrameworkElement
     private static readonly SolidColorBrush WaveInactiveBrush = Freeze(new SolidColorBrush(Color.FromRgb(64, 74, 96)));
     private static readonly SolidColorBrush DimOverlayBrush = Freeze(new SolidColorBrush(Color.FromArgb(145, 10, 12, 18)));
     private static readonly SolidColorBrush SelectionTintBrush = Freeze(new SolidColorBrush(Color.FromArgb(30, 76, 175, 255)));
-    private static readonly SolidColorBrush HandleBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 184, 56)));
-    private static readonly SolidColorBrush HandleTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(18, 20, 26)));
-    private static readonly SolidColorBrush PlayheadBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 82, 82)));
+    private static readonly SolidColorBrush StartHandleBrush = Freeze(new SolidColorBrush(Color.FromRgb(34, 197, 94)));
+    private static readonly SolidColorBrush EndHandleBrush = Freeze(new SolidColorBrush(Color.FromRgb(239, 68, 68)));
+    private static readonly SolidColorBrush StartHandleTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(10, 26, 16)));
+    private static readonly SolidColorBrush EndHandleTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(255, 255, 255)));
+    private static readonly SolidColorBrush PlayheadBrush = Freeze(new SolidColorBrush(Color.FromRgb(248, 250, 252)));
     private static readonly SolidColorBrush TickTextBrush = Freeze(new SolidColorBrush(Color.FromRgb(145, 155, 180)));
 
     private static readonly Pen BorderPen = Freeze(new Pen(BorderBrush, 1));
     private static readonly Pen CenterLinePen = Freeze(new Pen(CenterLineBrush, 1));
-    private static readonly Pen HandleLinePen = Freeze(new Pen(HandleBrush, 2));
+    private static readonly Pen StartHandleLinePen = Freeze(new Pen(StartHandleBrush, 2));
+    private static readonly Pen EndHandleLinePen = Freeze(new Pen(EndHandleBrush, 2));
     private static readonly Pen PlayheadPen = Freeze(new Pen(PlayheadBrush, 1.5));
     private static readonly Pen TickPen = Freeze(new Pen(BorderBrush, 1));
     private static readonly Typeface UiTypeface = new(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
@@ -232,16 +235,16 @@ public class WaveformTrimmerControl : FrameworkElement
 
     private void DrawTrimHandle(DrawingContext dc, double x, double height, bool isStart)
     {
-        dc.DrawLine(HandleLinePen, new Point(x, RulerHeight), new Point(x, height - 1));
+        dc.DrawLine(isStart ? StartHandleLinePen : EndHandleLinePen, new Point(x, RulerHeight), new Point(x, height - 1));
 
         double tabW = 14;
         double tabH = 18;
         double tabX = isStart ? x : x - tabW;
         double tabY = RulerHeight + 1;
 
-        dc.DrawRoundedRectangle(HandleBrush, null, new Rect(tabX, tabY, tabW, tabH), 2, 2);
+        dc.DrawRoundedRectangle(isStart ? StartHandleBrush : EndHandleBrush, null, new Rect(tabX, tabY, tabW, tabH), 2, 2);
 
-        var glyph = MakeText(isStart ? "[" : "]", 11, HandleTextBrush);
+        var glyph = MakeText(isStart ? "[" : "]", 11, isStart ? StartHandleTextBrush : EndHandleTextBrush);
         dc.DrawText(glyph, new Point(tabX + (tabW - glyph.Width) / 2, tabY + (tabH - glyph.Height) / 2 - 1));
     }
 

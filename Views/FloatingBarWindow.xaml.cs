@@ -172,11 +172,11 @@ public partial class FloatingBarWindow : Window
 
         if (!ok && showErrorIfFailed)
         {
-            System.Windows.MessageBox.Show(
+            ModernDialogWindow.Alert(
+                IsVisible ? this : null,
                 LocalizationService.Instance.F("HotkeyRegisterFailed", _settings.GetHotkeyDisplayString()),
                 LocalizationService.Instance.T("HotkeyRegisterTitle"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                DialogTone.Warning);
         }
     }
 
@@ -255,11 +255,11 @@ public partial class FloatingBarWindow : Window
             _uiTimer.Stop();
             UpdateRecordButtonVisuals();
             UpdateTrayStatus();
-            System.Windows.MessageBox.Show(
+            ModernDialogWindow.Alert(
+                IsVisible ? this : null,
                 $"Audio capture error: {ex.Message}",
                 "SoundSnip",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+                DialogTone.Error);
         }
         finally
         {
@@ -277,7 +277,11 @@ public partial class FloatingBarWindow : Window
     {
         Dispatcher.BeginInvoke(() =>
         {
-            System.Windows.MessageBox.Show(message, "SoundSnip Capture Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ModernDialogWindow.Alert(
+                IsVisible ? this : null,
+                message,
+                "SoundSnip",
+                DialogTone.Warning);
         });
     }
 
@@ -460,12 +464,13 @@ public partial class FloatingBarWindow : Window
         int unsavedCount = _tracks.Count(t => t.Status != "Saved");
         if (unsavedCount > 0)
         {
-            var res = System.Windows.MessageBox.Show(
+            bool confirmed = ModernDialogWindow.Confirm(
+                IsVisible ? this : null,
                 LocalizationService.Instance.F("ExitUnsavedConfirm", unsavedCount),
                 LocalizationService.Instance.T("ExitTitle"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
-            if (res != MessageBoxResult.Yes) return;
+                DialogTone.Warning,
+                destructive: true);
+            if (!confirmed) return;
         }
 
         _isExiting = true;

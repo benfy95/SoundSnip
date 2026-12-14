@@ -43,6 +43,7 @@ public class RecordingTrack : INotifyPropertyChanged
     private bool _isSelectedForSave = true;
     private bool _isPlaying;
     private string _status = "Unsaved";
+    private double _gainDb;
 
     public Guid Id { get; init; } = Guid.NewGuid();
     public string TempFilePath { get; init; } = string.Empty;
@@ -142,6 +143,20 @@ public class RecordingTrack : INotifyPropertyChanged
             if (_status != value)
             {
                 _status = value;
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public double GainDb
+    {
+        get => _gainDb;
+        set
+        {
+            double clamped = Math.Clamp(value, 0, 24);
+            if (Math.Abs(_gainDb - clamped) > 0.01)
+            {
+                _gainDb = clamped;
                 OnPropertyChanged();
             }
         }

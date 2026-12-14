@@ -108,7 +108,11 @@ public class AudioExportService
             Take = length
         };
 
-        var pcm16 = new SampleToWaveProvider16(trimmed);
+        ISampleProvider processed = track.GainDb > 0.01
+            ? new GainSampleProvider(trimmed, track.GainDb)
+            : trimmed;
+
+        var pcm16 = new SampleToWaveProvider16(processed);
         WaveFileWriter.CreateWaveFile(outputWavPath, pcm16);
     }
 

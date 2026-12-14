@@ -9,13 +9,16 @@ public sealed class AudioPlaybackService : IDisposable
     private readonly DispatcherTimer _positionTimer;
     private WaveOutEvent? _outputDevice;
     private AudioFileReader? _audioFile;
+    private GainSampleProvider? _gainProvider;
     private RecordingTrack? _currentTrack;
     private TimeSpan _endBoundary;
     private float _volume = 0.9f;
+    private bool _isSelectionMode;
 
     public RecordingTrack? CurrentTrack => _currentTrack;
     public bool IsPlaying => _outputDevice?.PlaybackState == PlaybackState.Playing;
     public bool IsPaused => _outputDevice?.PlaybackState == PlaybackState.Paused;
+    public bool IsSelectionMode => _isSelectionMode;
     public TimeSpan CurrentPosition => _audioFile?.CurrentTime ?? TimeSpan.Zero;
 
     public float Volume
@@ -41,6 +44,43 @@ public sealed class AudioPlaybackService : IDisposable
         _positionTimer.Tick += OnPositionTick;
     }
 
+    public void UpdateActiveGain(double gainDb)
+    {
+        if (_gainProvider != null)
+            _gainProvider.GainDb = gainDb;
+    }
+
+    public void TogglePlayPause(RecordingTrack track, bool trimmedOnly, TimeSpan? startFrom = null)
+    {
+        // If the same track & same mode is already loaded: toggle Pause / Resume
+        if (_currentTrack == track && _isSelectionMode == trimmedOnly && _outputDevice != null)
+        {
+            if (_outputDevice.PlaybackState == PlaybackState.Playing)
+            {
+                _outputDevice.Pause();
+                _currentTrack.IsPlaying = false;
+                _positionTimer.Stop();
+                PlaybackStateChanged?.Invoke();
+                return;
+            }
+            if (_outputDevice.PlaybackState == PlaybackState.Paused)
+            {
+                // Update end boundary in case trim handles moved while paused
+                _endBoundary = trimmedOnly ? track.TrimEnd : track.TotalDuration;
+                if (_gainProvider != null)
+                    _gainProvider.GainDb = track.GainDb;
+
+                _outputDevice.Play();
+                _currentTrack.IsPlaying = true;
+                _positionTimer.Start();
+                PlaybackStateChanged?.Invoke();
+                return;
+            }
+        }
+
+        Play(track, trimmedOnly, startFrom);
+    }
+
     public void Play(RecordingTrack track, bool trimmedOnly = true, TimeSpan? startFrom = null)
     {
         if (string.IsNullOrWhiteSpace(track.TempFilePath) || !System.IO.File.Exists(track.TempFilePath))
@@ -49,6 +89,7 @@ public sealed class AudioPlaybackService : IDisposable
         Stop();
 
         _currentTrack = track;
+        _isSelectionMode = trimmedOnly;
         _audioFile = new AudioFileReader(track.TempFilePath)
         {
             Volume = _volume
@@ -62,35 +103,17 @@ public sealed class AudioPlaybackService : IDisposable
 
         _audioFile.CurrentTime = start;
 
+        _gainProvider = new GainSampleProvider(_audioFile, track.GainDb);
+
         _outputDevice = new WaveOutEvent { DesiredLatency = 80 };
         _outputDevice.PlaybackStopped += OnPlaybackStopped;
-        _outputDevice.Init(_audioFile);
+        _outputDevice.Init(_gainProvider);
         _outputDevice.Play();
 
         track.IsPlaying = true;
         _positionTimer.Start();
         PositionChanged?.Invoke(start);
         PlaybackStateChanged?.Invoke();
-    }
-
-    public void PauseOrResume()
-    {
-        if (_outputDevice == null || _currentTrack == null) return;
-
-        if (_outputDevice.PlaybackState == PlaybackState.Playing)
-        {
-            _outputDevice.Pause();
-            _currentTrack.IsPlaying = false;
-            _positionTimer.Stop();
-            PlaybackStateChanged?.Invoke();
-        }
-        else if (_outputDevice.PlaybackState == PlaybackState.Paused)
-        {
-            _outputDevice.Play();
-            _currentTrack.IsPlaying = true;
-            _positionTimer.Start();
-            PlaybackStateChanged?.Invoke();
-        }
     }
 
     public void Seek(TimeSpan position)
@@ -117,6 +140,8 @@ public sealed class AudioPlaybackService : IDisposable
             try { _outputDevice.Dispose(); } catch { }
             _outputDevice = null;
         }
+
+        _gainProvider = null;
 
         if (_audioFile != null)
         {

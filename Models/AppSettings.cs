@@ -6,8 +6,8 @@ public class AppSettings
 {
     public string? SelectedDeviceId { get; set; }
 
-    // Default shortcut: Ctrl + Shift + R (configurable to anything, e.g. PrintScreen, F9, Alt+R, etc.)
-    public uint HotkeyModifiers { get; set; } = 0x0002 | 0x0004; // MOD_CONTROL | MOD_SHIFT
+    // Default shortcut: Alt + R (configurable to anything, e.g. PrintScreen, F9, Ctrl+Shift+R, etc.)
+    public uint HotkeyModifiers { get; set; } = 0x0001; // MOD_ALT
     public int HotkeyVirtualKey { get; set; } = KeyInterop.VirtualKeyFromKey(Key.R);
 
     public ExportFormat DefaultFormat { get; set; } = ExportFormat.M4a;
@@ -17,6 +17,8 @@ public class AppSettings
 
     public bool AlwaysOnTop { get; set; } = true;
     public bool AutoOpenListAfterStop { get; set; } = false;
+    public bool ConfirmDeleteTrack { get; set; } = true;
+    public double TrimStepSeconds { get; set; } = 0.1;
     public string Language { get; set; } = "auto";
 
     public double? BarLeft { get; set; }

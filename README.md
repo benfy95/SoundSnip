@@ -14,8 +14,8 @@
 
 - **Selected-Device WASAPI Loopback Recording**: Captures whatever audio is playing on your chosen Windows output device without muting or altering playback.
 - **Compact Always-on-Top Floating Bar**: Drag anywhere on screen, start/stop with one click or a global hotkey, monitor live audio levels, switch output devices on the fly, or hide to the system tray with a dark rounded context menu.
-- **Configurable Global Shortcut**: Start and stop recording from any application (default `Ctrl+Shift+R`, configurable to `PrintScreen`, `F9`, or any key combination).
-- **List All & Visual Audio Trimmer**: View all recorded clips in one window, rename inline, play back individually, and visually trim start/end points on a waveform with draggable `[` `]` handles, click-to-seek playhead, `±0.1s` nudging, and `Set Start / Set End` from playhead.
+- **Configurable Global Shortcut**: Start and stop recording from any application (default `Alt+R`, configurable to any key combination with one-click Reset).
+- **List All & Visual Audio Trimmer**: Vertically resizable track list, inline renaming, unified Play/Pause Selection & Full controls, Stop & Rewind, per-track **Gain Boost** (`0 dB` to `+18 dB` with soft limiting), and color-coded waveform handles (green Start, red End, white Playhead) with full keyboard shortcut support.
 - **Batch Save All & Popular Formats**: Export a single track or save all selected trimmed tracks in one go to:
   - **WAV** (Lossless 16-bit PCM — native)
   - **M4A (AAC)** (native Windows Media Foundation / `ffmpeg`)
@@ -33,8 +33,8 @@ Grab a prebuilt executable from the [Releases](https://github.com/benfy95/SoundS
 
 | Build | Size | Requirements |
 | --- | --- | --- |
-| `SoundSnip-v1.1.0-win-x64-lightweight.exe` | ~890 KB | Requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) |
-| `SoundSnip-v1.1.0-win-x64-standalone.exe` | ~69 MB | Self-contained — runs on any 64-bit Windows 10/11 PC without .NET installed |
+| `SoundSnip-v1.2.0-win-x64-lightweight.exe` | ~900 KB | Requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) |
+| `SoundSnip-v1.2.0-win-x64-standalone.exe` | ~69 MB | Self-contained — runs on any 64-bit Windows 10/11 PC without .NET installed |
 
 ---
 

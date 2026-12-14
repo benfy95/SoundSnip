@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using SoundSnip.Models;
 using SoundSnip.Services;
 
@@ -20,6 +21,9 @@ public partial class RecordingsWindow : Window
 
     private RecordingTrack? _selectedTrack;
     private bool _allowClose;
+    private bool _suppressGainSelection;
+    private bool _suppressStepSelection;
+    private double _trimStepSeconds = 0.1;
 
     public RecordingsWindow(
         ObservableCollection<RecordingTrack> tracks,
@@ -47,8 +51,11 @@ public partial class RecordingsWindow : Window
         WaveformControl.TrimChanged += OnWaveformTrimChanged;
         LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
+        GainCombo.SelectedIndex = 0;
+        InitializeTrimStepControl();
         InitializeExportControls();
         RefreshSummaryState();
+        UpdateTransportButtonLabels();
     }
 
     private void OnLanguageChanged()
@@ -57,6 +64,7 @@ public partial class RecordingsWindow : Window
         if (_selectedTrack == null)
             SelectedTrackTitle.Text = LocalizationService.Instance.T("NoTrackSelected");
         UpdateReadyFooterText();
+        UpdateTransportButtonLabels();
     }
 
     private void UpdateReadyFooterText()
@@ -158,6 +166,8 @@ public partial class RecordingsWindow : Window
             TrimEndText.Text = "00:00.0";
             SelectionLengthText.Text = "00:00.0";
             PlayheadText.Text = "00:00.0";
+            SyncGainCombo(0);
+            UpdateTransportButtonLabels();
             return;
         }
 
@@ -173,7 +183,44 @@ public partial class RecordingsWindow : Window
             ? _playback.CurrentPosition
             : _selectedTrack.TrimStart;
 
+        SyncGainCombo(_selectedTrack.GainDb);
         UpdateTrimReadouts();
+        UpdateTransportButtonLabels();
+    }
+
+    private void SyncGainCombo(double gainDb)
+    {
+        _suppressGainSelection = true;
+        try
+        {
+            ComboBoxItem? match = null;
+            foreach (ComboBoxItem item in GainCombo.Items)
+            {
+                if (double.TryParse(item.Tag?.ToString(), out double val) && Math.Abs(val - gainDb) < 0.1)
+                {
+                    match = item;
+                    break;
+                }
+            }
+            GainCombo.SelectedItem = match ?? GainCombo.Items[0];
+        }
+        finally
+        {
+            _suppressGainSelection = false;
+        }
+    }
+
+    private void GainCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressGainSelection || _selectedTrack == null) return;
+        if (GainCombo.SelectedItem is ComboBoxItem item && double.TryParse(item.Tag?.ToString(), out double db))
+        {
+            _selectedTrack.GainDb = db;
+            if (_playback.CurrentTrack == _selectedTrack)
+            {
+                _playback.UpdateActiveGain(db);
+            }
+        }
     }
 
     private void OnSelectedTrackPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -230,7 +277,146 @@ public partial class RecordingsWindow : Window
 
     private void OnPlaybackStateChanged()
     {
-        // UI triggers bound to RecordingTrack.IsPlaying update automatically
+        UpdateTransportButtonLabels();
+    }
+
+    private static readonly System.Windows.Media.Geometry PlayIconGeometry =
+        System.Windows.Media.Geometry.Parse("M 0,0 L 8,5 L 0,10 Z");
+    private static readonly System.Windows.Media.Geometry PauseIconGeometry =
+        System.Windows.Media.Geometry.Parse("M 0,0 H 2.8 V 10 H 0 Z M 5.2,0 H 8 V 10 H 5.2 Z");
+
+    private void UpdateTransportButtonLabels()
+    {
+        var loc = LocalizationService.Instance;
+        bool playingThis = _selectedTrack != null && _playback.CurrentTrack == _selectedTrack && _playback.IsPlaying;
+        bool playingSel = playingThis && _playback.IsSelectionMode;
+        bool playingFull = playingThis && !_playback.IsSelectionMode;
+
+        PlayTrimmedIcon.Data = playingSel ? PauseIconGeometry : PlayIconGeometry;
+        PlayTrimmedLabel.Text = playingSel ? loc.T("PauseSelection") : loc.T("PlaySelection");
+
+        PlayFullIcon.Data = playingFull ? PauseIconGeometry : PlayIconGeometry;
+        PlayFullLabel.Text = playingFull ? loc.T("PauseFull") : loc.T("PlayFull");
+    }
+
+    private void Window_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        // Do not hijack keys while user is typing in a TextBox (track rename or folder path)
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox)
+            return;
+
+        var mods = Keyboard.Modifiers;
+        bool ctrl = mods.HasFlag(ModifierKeys.Control);
+        bool shift = mods.HasFlag(ModifierKeys.Shift);
+        bool alt = mods.HasFlag(ModifierKeys.Alt);
+
+        if (alt) return;
+
+        if (ctrl && shift && e.Key == Key.S)
+        {
+            SaveAll_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && !shift && e.Key == Key.S)
+        {
+            SaveSingleTrack_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && !shift && e.Key == Key.O)
+        {
+            OpenSaveFolder_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && shift && e.Key == Key.A)
+        {
+            SelectNone_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && !shift && e.Key == Key.A)
+        {
+            SelectAll_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (ctrl && !shift && e.Key == Key.Space)
+        {
+            PlayFull_Click(this, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+
+        if (ctrl || shift) return;
+
+        switch (e.Key)
+        {
+            case Key.Space:
+                PlayTrimmed_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.A:
+                SetStartToPlayhead_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.D:
+                SetEndToPlayhead_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.S:
+                StopPlayback_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.R:
+                ResetTrim_Click(this, new RoutedEventArgs());
+                e.Handled = true;
+                break;
+            case Key.Left:
+                NudgePlayhead(-_trimStepSeconds);
+                e.Handled = true;
+                break;
+            case Key.Right:
+                NudgePlayhead(_trimStepSeconds);
+                e.Handled = true;
+                break;
+            case Key.Delete:
+                if (_selectedTrack != null)
+                {
+                    DeleteTrackWithConfirm(_selectedTrack);
+                    e.Handled = true;
+                }
+                break;
+        }
+    }
+
+    private void NudgePlayhead(double deltaSeconds)
+    {
+        if (_selectedTrack == null) return;
+        double nextSec = Math.Clamp(
+            WaveformControl.PlayheadPosition.TotalSeconds + deltaSeconds,
+            0,
+            _selectedTrack.TotalDuration.TotalSeconds);
+        var nextPos = TimeSpan.FromSeconds(nextSec);
+
+        WaveformControl.PlayheadPosition = nextPos;
+        PlayheadText.Text = RecordingTrack.FormatDuration(nextPos);
+
+        if (_playback.CurrentTrack == _selectedTrack && (_playback.IsPlaying || _playback.IsPaused))
+        {
+            _playback.Seek(nextPos);
+        }
+    }
+
+    private void TrackNameBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is Key.Enter or Key.Escape)
+        {
+            Keyboard.ClearFocus();
+            TracksListView.Focus();
+            e.Handled = true;
+        }
     }
 
     private void RowPlayToggle_Click(object sender, RoutedEventArgs e)
@@ -253,13 +439,37 @@ public partial class RecordingsWindow : Window
     {
         if (sender is FrameworkElement fe && fe.DataContext is RecordingTrack track)
         {
-            if (_playback.CurrentTrack == track)
-                _playback.Stop();
-
-            _tracks.Remove(track);
-            AudioCaptureService.TryDeleteFile(track.TempFilePath);
-            RefreshSummaryState();
+            DeleteTrackWithConfirm(track);
         }
+    }
+
+    private void DeleteTrackWithConfirm(RecordingTrack track)
+    {
+        if (_settings.ConfirmDeleteTrack)
+        {
+            bool confirmed = ModernDialogWindow.Confirm(
+                this,
+                LocalizationService.Instance.F("DeleteTrackConfirm", track.Name),
+                LocalizationService.Instance.T("DeleteTrackTitle"),
+                DialogTone.Warning,
+                destructive: true);
+
+            if (!confirmed) return;
+        }
+
+        int idx = _tracks.IndexOf(track);
+        if (_playback.CurrentTrack == track)
+            _playback.Stop();
+
+        _tracks.Remove(track);
+        AudioCaptureService.TryDeleteFile(track.TempFilePath);
+
+        if (_tracks.Count > 0 && TracksListView.SelectedItem == null)
+        {
+            TracksListView.SelectedIndex = Math.Clamp(idx, 0, _tracks.Count - 1);
+        }
+
+        RefreshSummaryState();
     }
 
     private void TrackCheckbox_Click(object sender, RoutedEventArgs e)
@@ -282,13 +492,15 @@ public partial class RecordingsWindow : Window
     private void ClearAll_Click(object sender, RoutedEventArgs e)
     {
         if (_tracks.Count == 0) return;
-        var confirm = System.Windows.MessageBox.Show(
+
+        bool confirmed = ModernDialogWindow.Confirm(
+            this,
             LocalizationService.Instance.F("ClearAllConfirm", _tracks.Count),
             LocalizationService.Instance.T("ClearAllTitle"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
+            DialogTone.Warning,
+            destructive: true);
 
-        if (confirm != MessageBoxResult.Yes) return;
+        if (!confirmed) return;
 
         _playback.Stop();
         var toDelete = _tracks.ToList();
@@ -299,28 +511,80 @@ public partial class RecordingsWindow : Window
         RefreshSummaryState();
     }
 
+    private void InitializeTrimStepControl()
+    {
+        _suppressStepSelection = true;
+        try
+        {
+            double target = _settings.TrimStepSeconds > 0 ? _settings.TrimStepSeconds : 0.1;
+            ComboBoxItem? match = null;
+            foreach (ComboBoxItem item in TrimStepCombo.Items)
+            {
+                if (double.TryParse(item.Tag?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out double val)
+                    && Math.Abs(val - target) < 0.001)
+                {
+                    match = item;
+                    break;
+                }
+            }
+            TrimStepCombo.SelectedItem = match ?? TrimStepCombo.Items[1];
+            _trimStepSeconds = target;
+            UpdateTrimStepButtonLabels();
+        }
+        finally
+        {
+            _suppressStepSelection = false;
+        }
+    }
+
+    private void TrimStepCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_suppressStepSelection) return;
+        if (TrimStepCombo.SelectedItem is ComboBoxItem item &&
+            double.TryParse(item.Tag?.ToString(), System.Globalization.CultureInfo.InvariantCulture, out double val) &&
+            val > 0)
+        {
+            _trimStepSeconds = val;
+            _settings.TrimStepSeconds = val;
+            _settingsService.Save(_settings);
+            UpdateTrimStepButtonLabels();
+        }
+    }
+
+    private void UpdateTrimStepButtonLabels()
+    {
+        string label = _trimStepSeconds >= 1
+            ? $"{_trimStepSeconds:0.##}s"
+            : $"{_trimStepSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}s";
+
+        TrimStartMinusBtn.Content = $"-{label}";
+        TrimStartPlusBtn.Content = $"+{label}";
+        TrimEndMinusBtn.Content = $"-{label}";
+        TrimEndPlusBtn.Content = $"+{label}";
+    }
+
     private void TrimStartMinus_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTrack == null) return;
-        _selectedTrack.TrimStart -= TimeSpan.FromMilliseconds(100);
+        _selectedTrack.TrimStart -= TimeSpan.FromSeconds(_trimStepSeconds);
     }
 
     private void TrimStartPlus_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTrack == null) return;
-        _selectedTrack.TrimStart += TimeSpan.FromMilliseconds(100);
+        _selectedTrack.TrimStart += TimeSpan.FromSeconds(_trimStepSeconds);
     }
 
     private void TrimEndMinus_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTrack == null) return;
-        _selectedTrack.TrimEnd -= TimeSpan.FromMilliseconds(100);
+        _selectedTrack.TrimEnd -= TimeSpan.FromSeconds(_trimStepSeconds);
     }
 
     private void TrimEndPlus_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTrack == null) return;
-        _selectedTrack.TrimEnd += TimeSpan.FromMilliseconds(100);
+        _selectedTrack.TrimEnd += TimeSpan.FromSeconds(_trimStepSeconds);
     }
 
     private void SetStartToPlayhead_Click(object sender, RoutedEventArgs e)
@@ -347,18 +611,16 @@ public partial class RecordingsWindow : Window
                               WaveformControl.PlayheadPosition < _selectedTrack.TrimEnd - TimeSpan.FromMilliseconds(100)
             ? WaveformControl.PlayheadPosition
             : _selectedTrack.TrimStart;
-        _playback.Play(_selectedTrack, trimmedOnly: true, startFrom: startFrom);
+        _playback.TogglePlayPause(_selectedTrack, trimmedOnly: true, startFrom: startFrom);
     }
 
     private void PlayFull_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedTrack == null) return;
-        _playback.Play(_selectedTrack, trimmedOnly: false, startFrom: TimeSpan.Zero);
-    }
-
-    private void PauseResume_Click(object sender, RoutedEventArgs e)
-    {
-        _playback.PauseOrResume();
+        TimeSpan? startFrom = WaveformControl.PlayheadPosition < _selectedTrack.TotalDuration - TimeSpan.FromMilliseconds(100)
+            ? WaveformControl.PlayheadPosition
+            : TimeSpan.Zero;
+        _playback.TogglePlayPause(_selectedTrack, trimmedOnly: false, startFrom: startFrom);
     }
 
     private void StopPlayback_Click(object sender, RoutedEventArgs e)
@@ -366,8 +628,8 @@ public partial class RecordingsWindow : Window
         _playback.Stop();
         if (_selectedTrack != null)
         {
-            WaveformControl.PlayheadPosition = _selectedTrack.TrimStart;
-            PlayheadText.Text = RecordingTrack.FormatDuration(_selectedTrack.TrimStart);
+            WaveformControl.PlayheadPosition = TimeSpan.Zero;
+            PlayheadText.Text = RecordingTrack.FormatDuration(TimeSpan.Zero);
         }
     }
 
@@ -434,7 +696,7 @@ public partial class RecordingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Could not open folder: {ex.Message}", "SoundSnip", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ModernDialogWindow.Alert(this, $"Could not open folder: {ex.Message}", "SoundSnip", DialogTone.Warning);
         }
     }
 
@@ -471,7 +733,7 @@ public partial class RecordingsWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Export failed: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ModernDialogWindow.Alert(this, $"Export failed: {ex.Message}", "SoundSnip", DialogTone.Error);
             StatusFooterText.Text = LocalizationService.Instance.T("StatusExportFailed");
         }
         finally
@@ -538,11 +800,11 @@ public partial class RecordingsWindow : Window
         else
         {
             StatusFooterText.Text = LocalizationService.Instance.F("StatusSavedPartial", savedCount, selectedTracks.Count, errors.Count);
-            System.Windows.MessageBox.Show(
+            ModernDialogWindow.Alert(
+                this,
                 $"Some tracks failed to save:\n\n{string.Join("\n", errors)}",
-                "Save All Completed with Errors",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                "SoundSnip",
+                DialogTone.Warning);
         }
     }
 

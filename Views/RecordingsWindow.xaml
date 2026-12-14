@@ -5,20 +5,88 @@
         xmlns:services="clr-namespace:SoundSnip.Services"
         Title="{Binding [RecordingsWindowTitle], Source={x:Static services:LocalizationService.Instance}}"
         Icon="pack://application:,,,/Assets/soundsnip.ico"
-        Width="940"
-        Height="700"
-        MinWidth="820"
-        MinHeight="590"
+        Width="960"
+        Height="720"
+        MinWidth="840"
+        MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgDarkBrush}"
         Foreground="{StaticResource TextPrimaryBrush}"
         FontFamily="Segoe UI"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Closing="Window_Closing">
+    <Window.Resources>
+        <Style x:Key="GreenButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Background" Value="#15803D"/>
+            <Setter Property="BorderBrush" Value="#22C55E"/>
+            <Setter Property="Foreground" Value="#F0FDF4"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#16A34A"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#166534"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="RedButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+            <Setter Property="Background" Value="#B91C1C"/>
+            <Setter Property="BorderBrush" Value="#EF4444"/>
+            <Setter Property="Foreground" Value="#FEF2F2"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#DC2626"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#991B1B"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*" MinHeight="170"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="1*" MinHeight="90"/>
+            <RowDefinition Height="10"/>
+            <RowDefinition Height="1.35*" MinHeight="265"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -40,7 +108,7 @@
             </StackPanel>
         </StackPanel>
 
-        <!-- Recordings List -->
+        <!-- Recordings List (Vertically Resizable via GridSplitter below) -->
         <Border Grid.Row="1"
                 Background="{StaticResource BgPanelBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
@@ -124,7 +192,7 @@
                                     </TextBlock>
                                 </Button>
 
-                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,8,0">
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="4,0,8,0">
                                     <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                              Background="Transparent"
                                              Foreground="{StaticResource TextPrimaryBrush}"
@@ -132,12 +200,23 @@
                                              FontWeight="SemiBold"
                                              FontSize="13"
                                              CaretBrush="{StaticResource TextPrimaryBrush}"
-                                             Padding="2,1"/>
+                                             HorizontalAlignment="Left"
+                                             HorizontalContentAlignment="Left"
+                                             Padding="0"
+                                             Margin="-2,0,0,0"
+                                             KeyDown="TrackNameBox_KeyDown">
+                                        <TextBox.Template>
+                                            <ControlTemplate TargetType="TextBox">
+                                                <ScrollViewer x:Name="PART_ContentHost" Margin="0" Padding="0" VerticalAlignment="Center"/>
+                                            </ControlTemplate>
+                                        </TextBox.Template>
+                                    </TextBox>
                                     <TextBlock Text="{Binding SourceDeviceName}"
                                                Foreground="{StaticResource TextMutedBrush}"
                                                FontSize="10.5"
+                                               HorizontalAlignment="Left"
                                                TextTrimming="CharacterEllipsis"
-                                               Margin="2,0,0,0"/>
+                                               Margin="0,1,0,0"/>
                                 </StackPanel>
 
                                 <TextBlock Grid.Column="3"
@@ -211,71 +290,151 @@
             </Grid>
         </Border>
 
+        <!-- Vertical Resize Splitter -->
+        <GridSplitter Grid.Row="2"
+                      Height="10"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Center"
+                      ResizeDirection="Rows"
+                      ResizeBehavior="PreviousAndNext"
+                      Background="Transparent"
+                      Cursor="SizeNS">
+            <GridSplitter.Template>
+                <ControlTemplate TargetType="GridSplitter">
+                    <Grid Background="Transparent">
+                        <Border Height="3" Width="48" CornerRadius="1.5" Background="#3B4560" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
+                </ControlTemplate>
+            </GridSplitter.Template>
+        </GridSplitter>
+
         <!-- Trimmer & Playback Panel -->
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 Background="{StaticResource BgPanelBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
                 CornerRadius="6"
                 Padding="12"
-                Margin="0,10,0,10">
-            <StackPanel x:Name="EditorPanel" IsEnabled="False">
-                <!-- Trimmer Utility Header -->
-                <StackPanel Margin="0,0,0,8">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding [AudioTrimmer], Source={x:Static services:LocalizationService.Instance}}"
-                                   FontWeight="SemiBold"
-                                   FontSize="15"
-                                   VerticalAlignment="Center"/>
-                        <TextBlock Text="—"
+                Margin="0,0,0,10">
+            <Grid x:Name="EditorPanel" IsEnabled="False">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*" MinHeight="100"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Trimmer Utility Header + Gain Boost -->
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding [AudioTrimmer], Source={x:Static services:LocalizationService.Instance}}"
+                                       FontWeight="SemiBold"
+                                       FontSize="15"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock Text="—"
+                                       Foreground="{StaticResource TextMutedBrush}"
+                                       Margin="8,0"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="SelectedTrackTitle"
+                                       Text="{Binding [NoTrackSelected], Source={x:Static services:LocalizationService.Instance}}"
+                                       Foreground="{StaticResource AccentBlueBrush}"
+                                       FontWeight="SemiBold"
+                                       FontSize="13.5"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Margin="0,0,18,0" VerticalAlignment="Center">
+                                <Run Text="{Binding [PlayheadLabel], Source={x:Static services:LocalizationService.Instance}, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}"/>
+                                <Run x:Name="PlayheadText" Text="00:00.0" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="#F8FAFC"/>
+                            </TextBlock>
+                            <TextBlock FontSize="12" VerticalAlignment="Center">
+                                <Run Text="{Binding [SelectionLabel], Source={x:Static services:LocalizationService.Instance}, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}"/>
+                                <Run x:Name="SelectionLengthText" Text="00:00.0" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{StaticResource AccentAmberBrush}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Gain Boost Selector -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding [GainLabel], Source={x:Static services:LocalizationService.Instance}}"
                                    Foreground="{StaticResource TextMutedBrush}"
-                                   Margin="8,0"
-                                   VerticalAlignment="Center"/>
-                        <TextBlock x:Name="SelectedTrackTitle"
-                                   Text="{Binding [NoTrackSelected], Source={x:Static services:LocalizationService.Instance}}"
-                                   Foreground="{StaticResource AccentBlueBrush}"
-                                   FontWeight="SemiBold"
-                                   FontSize="13.5"
-                                   TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center"/>
+                                   FontSize="12"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,6,0"/>
+                        <ComboBox x:Name="GainCombo"
+                                  Style="{StaticResource DarkComboBox}"
+                                  Width="105"
+                                  ToolTip="{Binding [GainTooltip], Source={x:Static services:LocalizationService.Instance}}"
+                                  SelectionChanged="GainCombo_SelectionChanged">
+                            <ComboBoxItem Content="0 dB" Tag="0"/>
+                            <ComboBoxItem Content="+3 dB" Tag="3"/>
+                            <ComboBoxItem Content="+6 dB" Tag="6"/>
+                            <ComboBoxItem Content="+9 dB" Tag="9"/>
+                            <ComboBoxItem Content="+12 dB" Tag="12"/>
+                            <ComboBoxItem Content="+15 dB" Tag="15"/>
+                            <ComboBoxItem Content="+18 dB" Tag="18"/>
+                        </ComboBox>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,4,0,0" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Margin="0,0,18,0" VerticalAlignment="Center">
-                            <Run Text="{Binding [PlayheadLabel], Source={x:Static services:LocalizationService.Instance}, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}"/>
-                            <Run x:Name="PlayheadText" Text="00:00.0" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{StaticResource AccentRedBrush}"/>
-                        </TextBlock>
-                        <TextBlock FontSize="12" VerticalAlignment="Center">
-                            <Run Text="{Binding [SelectionLabel], Source={x:Static services:LocalizationService.Instance}, Mode=OneWay}" Foreground="{StaticResource TextMutedBrush}"/>
-                            <Run x:Name="SelectionLengthText" Text="00:00.0" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" Foreground="{StaticResource AccentAmberBrush}"/>
-                        </TextBlock>
-                    </StackPanel>
-                </StackPanel>
+                </Grid>
 
                 <!-- Waveform Trimmer -->
                 <controls:WaveformTrimmerControl x:Name="WaveformControl"
-                                                 Height="120"
+                                                 Grid.Row="1"
                                                  Margin="0,0,0,10"/>
 
                 <!-- Trim Precision Controls -->
-                <Grid Margin="0,0,0,10">
+                <Grid Grid.Row="2" Margin="0,0,0,10">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding [StartLabel], Source={x:Static services:LocalizationService.Instance}}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
-                        <Button Content="-0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimStartMinus_Click"/>
+                        <Button x:Name="TrimStartMinusBtn" Content="-0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimStartMinus_Click"/>
                         <TextBlock x:Name="TrimStartText" Text="00:00.0" FontSize="12.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0"/>
-                        <Button Content="+0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimStartPlus_Click"/>
-                        <Button Content="{Binding [SetStartBtn], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FlatButton}" Padding="7,3" FontSize="11" Margin="6,0,16,0"
-                                ToolTip="{Binding [SetStartTooltip], Source={x:Static services:LocalizationService.Instance}}" Click="SetStartToPlayhead_Click"/>
+                        <Button x:Name="TrimStartPlusBtn" Content="+0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimStartPlus_Click"/>
+                        <Button Content="{Binding [SetStartBtn], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource GreenButton}"
+                                Padding="9,3"
+                                FontSize="11.5"
+                                Margin="6,0,14,0"
+                                ToolTip="{Binding [SetStartTooltip], Source={x:Static services:LocalizationService.Instance}}"
+                                Click="SetStartToPlayhead_Click"/>
 
                         <TextBlock Text="{Binding [EndLabel], Source={x:Static services:LocalizationService.Instance}}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
-                        <Button Content="-0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimEndMinus_Click"/>
+                        <Button x:Name="TrimEndMinusBtn" Content="-0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimEndMinus_Click"/>
                         <TextBlock x:Name="TrimEndText" Text="00:00.0" FontSize="12.5" FontWeight="SemiBold" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" Margin="8,0"/>
-                        <Button Content="+0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimEndPlus_Click"/>
-                        <Button Content="{Binding [SetEndBtn], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FlatButton}" Padding="7,3" FontSize="11" Margin="6,0,0,0"
-                                ToolTip="{Binding [SetEndTooltip], Source={x:Static services:LocalizationService.Instance}}" Click="SetEndToPlayhead_Click"/>
+                        <Button x:Name="TrimEndPlusBtn" Content="+0.1s" Style="{StaticResource FlatButton}" Padding="6,3" FontSize="11" Click="TrimEndPlus_Click"/>
+                        <Button Content="{Binding [SetEndBtn], Source={x:Static services:LocalizationService.Instance}}"
+                                Style="{StaticResource RedButton}"
+                                Padding="9,3"
+                                FontSize="11.5"
+                                Margin="6,0,14,0"
+                                ToolTip="{Binding [SetEndTooltip], Source={x:Static services:LocalizationService.Instance}}"
+                                Click="SetEndToPlayhead_Click"/>
+
+                        <TextBlock Text="{Binding [StepLabel], Source={x:Static services:LocalizationService.Instance}}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" FontSize="12"/>
+                        <ComboBox x:Name="TrimStepCombo"
+                                  Style="{StaticResource DarkComboBox}"
+                                  Width="74"
+                                  FontSize="11.5"
+                                  ToolTip="{Binding [StepTooltip], Source={x:Static services:LocalizationService.Instance}}"
+                                  SelectionChanged="TrimStepCombo_SelectionChanged">
+                            <ComboBoxItem Content="0.05s" Tag="0.05"/>
+                            <ComboBoxItem Content="0.1s" Tag="0.1"/>
+                            <ComboBoxItem Content="0.25s" Tag="0.25"/>
+                            <ComboBoxItem Content="0.5s" Tag="0.5"/>
+                            <ComboBoxItem Content="1s" Tag="1"/>
+                            <ComboBoxItem Content="2s" Tag="2"/>
+                            <ComboBoxItem Content="5s" Tag="5"/>
+                        </ComboBox>
                     </StackPanel>
 
                     <Button Grid.Column="1"
@@ -288,17 +447,58 @@
                             Click="ResetTrim_Click"/>
                 </Grid>
 
-                <!-- Transport & Single Save -->
-                <Grid>
+                <!-- Unified Transport & Single Save -->
+                <Grid Grid.Row="3">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="PlayTrimmedBtn" Content="{Binding [PlaySelection], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="PlayTrimmed_Click"/>
-                        <Button Content="{Binding [PlayFull], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FlatButton}" Margin="0,0,6,0" Click="PlayFull_Click"/>
-                        <Button Content="{Binding [Pause], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FlatButton}" Margin="0,0,6,0" Click="PauseResume_Click"/>
-                        <Button Content="{Binding [Stop], Source={x:Static services:LocalizationService.Instance}}" Style="{StaticResource FlatButton}" Margin="0,0,16,0" Click="StopPlayback_Click"/>
+                        <Button x:Name="PlayTrimmedBtn"
+                                Style="{StaticResource PrimaryButton}"
+                                Margin="0,0,6,0"
+                                Click="PlayTrimmed_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path x:Name="PlayTrimmedIcon"
+                                      Data="M 0,0 L 8,5 L 0,10 Z"
+                                      Fill="#F0F3FA"
+                                      Width="9"
+                                      Height="10"
+                                      Stretch="Uniform"
+                                      Margin="0,0,7,0"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PlayTrimmedLabel"
+                                           Text="{Binding [PlaySelection], Source={x:Static services:LocalizationService.Instance}}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="PlayFullBtn"
+                                Style="{StaticResource FlatButton}"
+                                Margin="0,0,6,0"
+                                Click="PlayFull_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Path x:Name="PlayFullIcon"
+                                      Data="M 0,0 L 8,5 L 0,10 Z"
+                                      Fill="#F0F3FA"
+                                      Width="9"
+                                      Height="10"
+                                      Stretch="Uniform"
+                                      Margin="0,0,7,0"
+                                      VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PlayFullLabel"
+                                           Text="{Binding [PlayFull], Source={x:Static services:LocalizationService.Instance}}"
+                                           VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource FlatButton}"
+                                Margin="0,0,16,0"
+                                ToolTip="{Binding [StopTooltip], Source={x:Static services:LocalizationService.Instance}}"
+                                Click="StopPlayback_Click">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Rectangle Width="9" Height="9" RadiusX="1" RadiusY="1" Fill="#F0F3FA" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding [Stop], Source={x:Static services:LocalizationService.Instance}}" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
 
                         <TextBlock Text="{Binding [VolLabel], Source={x:Static services:LocalizationService.Instance}}" Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" FontSize="11.5" Margin="0,0,6,0"/>
                         <Slider x:Name="VolumeSlider" Width="95" Minimum="0" Maximum="1" Value="0.9" VerticalAlignment="Center" ValueChanged="VolumeSlider_ValueChanged"/>
@@ -311,11 +511,11 @@
                             HorizontalAlignment="Right"
                             Click="SaveSingleTrack_Click"/>
                 </Grid>
-            </StackPanel>
+            </Grid>
         </Border>
 
         <!-- Batch Save All Footer -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Background="{StaticResource BgPanelBrush}"
                 BorderBrush="{StaticResource BorderBrush}"
                 BorderThickness="1"
