@@ -17,6 +17,7 @@ public class AppSettings
 
     public bool AlwaysOnTop { get; set; } = true;
     public bool AutoOpenListAfterStop { get; set; } = false;
+    public string Language { get; set; } = "auto";
 
     public double? BarLeft { get; set; }
     public double? BarTop { get; set; }

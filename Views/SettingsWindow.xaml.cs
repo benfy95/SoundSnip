@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using SoundSnip.Models;
+using SoundSnip.Services;
 
 namespace SoundSnip.Views;
 
@@ -17,7 +18,7 @@ public partial class SettingsWindow : Window
         List<ExportFormatOption> formats)
     {
         InitializeComponent();
-        Services.WindowThemeHelper.ApplyDarkTitleBar(this);
+        WindowThemeHelper.ApplyDarkTitleBar(this);
 
         _settings = settings;
         _capturedModifiers = settings.HotkeyModifiers;
@@ -43,6 +44,11 @@ public partial class SettingsWindow : Window
         }
         BitrateCombo.SelectedIndex = BitrateCombo.SelectedIndex < 0 ? 1 : BitrateCombo.SelectedIndex;
 
+        var languages = LocalizationService.Instance.GetLanguageOptions();
+        LanguageCombo.ItemsSource = languages;
+        LanguageCombo.SelectedItem = languages.FirstOrDefault(l =>
+            string.Equals(l.Code, settings.Language, StringComparison.OrdinalIgnoreCase)) ?? languages[0];
+
         OutputDirBox.Text = settings.OutputDirectory;
         AlwaysOnTopCheck.IsChecked = settings.AlwaysOnTop;
         AutoOpenListCheck.IsChecked = settings.AutoOpenListAfterStop;
@@ -50,12 +56,12 @@ public partial class SettingsWindow : Window
 
     private void HotkeyBox_GotFocus(object sender, RoutedEventArgs e)
     {
-        HotkeyHintText.Text = "Listening... Press any key or modifier + key now.";
+        HotkeyHintText.Text = LocalizationService.Instance.T("SettingsShortcutListening");
     }
 
     private void HotkeyBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        HotkeyHintText.Text = "Click the box above and press any key or combo (e.g. PrintScreen, F9, Ctrl+Shift+R).";
+        HotkeyHintText.Text = LocalizationService.Instance.T("SettingsShortcutHint");
     }
 
     private void HotkeyBox_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -64,7 +70,6 @@ public partial class SettingsWindow : Window
 
         Key key = e.Key == Key.System ? e.SystemKey : e.Key;
 
-        // Ignore lone modifier keys
         if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin or Key.DeadCharProcessed)
         {
@@ -84,7 +89,7 @@ public partial class SettingsWindow : Window
         _capturedModifiers = mods;
         _capturedVirtualKey = vk;
         HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
-        HotkeyHintText.Text = $"Shortcut set to: {HotkeyBox.Text}";
+        HotkeyHintText.Text = LocalizationService.Instance.F("SettingsShortcutSet", HotkeyBox.Text);
     }
 
     private void UsePrintScreen_Click(object sender, RoutedEventArgs e)
@@ -92,14 +97,14 @@ public partial class SettingsWindow : Window
         _capturedModifiers = 0;
         _capturedVirtualKey = KeyInterop.VirtualKeyFromKey(Key.Snapshot);
         HotkeyBox.Text = FormatHotkey(_capturedModifiers, _capturedVirtualKey);
-        HotkeyHintText.Text = "Shortcut set to PrintScreen (single key).";
+        HotkeyHintText.Text = LocalizationService.Instance.T("SettingsShortcutPrintScreen");
     }
 
     private void BrowseFolder_Click(object sender, RoutedEventArgs e)
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
-            Description = "Select default folder for saved recordings",
+            Description = LocalizationService.Instance.T("SelectOutputFolderDesc"),
             SelectedPath = OutputDirBox.Text,
             UseDescriptionForTitle = true
         };
@@ -140,6 +145,9 @@ public partial class SettingsWindow : Window
 
         if (BitrateCombo.SelectedItem is ComboBoxItem br && int.TryParse(br.Tag?.ToString(), out int kbps))
             _settings.ExportBitrateKbps = kbps;
+
+        if (LanguageCombo.SelectedItem is LanguageOption lang)
+            _settings.Language = lang.Code;
 
         if (!string.IsNullOrWhiteSpace(OutputDirBox.Text))
             _settings.OutputDirectory = OutputDirBox.Text.Trim();

@@ -41,7 +41,10 @@ public partial class FloatingBarWindow : Window
         InitializeComponent();
 
         _settings = _settingsService.Load();
+        LocalizationService.Instance.SetLanguage(_settings.Language);
         Topmost = _settings.AlwaysOnTop;
+
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
         _tracks.CollectionChanged += OnTracksCollectionChanged;
         _captureService.LevelUpdated += OnCaptureLevelUpdated;
@@ -155,8 +158,8 @@ public partial class FloatingBarWindow : Window
         if (_trayIcon == null) return;
         string hotkey = _settings.GetHotkeyDisplayString();
         string text = _captureService.IsRecording
-            ? $"SoundSnip — RECORDING ({hotkey})"
-            : $"SoundSnip — Ready ({hotkey})";
+            ? LocalizationService.Instance.F("TrayRecording", hotkey)
+            : LocalizationService.Instance.F("TrayReady", hotkey);
         _trayIcon.Text = text.Length > 63 ? text[..63] : text;
         _trayIcon.Icon = CreateTrayIcon(_captureService.IsRecording);
     }
@@ -170,8 +173,8 @@ public partial class FloatingBarWindow : Window
         if (!ok && showErrorIfFailed)
         {
             System.Windows.MessageBox.Show(
-                $"Could not register shortcut '{_settings.GetHotkeyDisplayString()}'.\nIt may already be in use by another application (such as Windows Snipping Tool for PrintScreen).\nPlease choose another shortcut in Settings.",
-                "Shortcut Registration",
+                LocalizationService.Instance.F("HotkeyRegisterFailed", _settings.GetHotkeyDisplayString()),
+                LocalizationService.Instance.T("HotkeyRegisterTitle"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
@@ -190,7 +193,7 @@ public partial class FloatingBarWindow : Window
         if (preferred != null)
         {
             _settings.SelectedDeviceId = preferred.Id;
-            DeviceCombo.ToolTip = $"Output device: {preferred.DisplayName} (records along without muting)";
+            DeviceCombo.ToolTip = LocalizationService.Instance.F("DeviceTooltip", preferred.DisplayName);
         }
     }
 
@@ -308,7 +311,7 @@ public partial class FloatingBarWindow : Window
             RecDot.Visibility = Visibility.Collapsed;
             StopSquare.Visibility = Visibility.Visible;
             RecBtnText.Text = "00:00.0";
-            RecordToggleBtn.ToolTip = $"Stop Recording ({hotkey})";
+            RecordToggleBtn.ToolTip = LocalizationService.Instance.F("StopRecTooltip", hotkey);
         }
         else
         {
@@ -316,8 +319,18 @@ public partial class FloatingBarWindow : Window
             RecordToggleBtn.BorderBrush = IdleRecBorder;
             RecDot.Visibility = Visibility.Visible;
             StopSquare.Visibility = Visibility.Collapsed;
-            RecBtnText.Text = "Rec";
-            RecordToggleBtn.ToolTip = $"Start Recording ({hotkey})";
+            RecBtnText.Text = LocalizationService.Instance.T("Rec");
+            RecordToggleBtn.ToolTip = LocalizationService.Instance.F("StartRecTooltip", hotkey);
+        }
+    }
+
+    private void OnLanguageChanged()
+    {
+        UpdateRecordButtonVisuals();
+        UpdateTrayStatus();
+        if (DeviceCombo.SelectedItem is AudioDeviceItem dev)
+        {
+            DeviceCombo.ToolTip = LocalizationService.Instance.F("DeviceTooltip", dev.DisplayName);
         }
     }
 
@@ -336,7 +349,7 @@ public partial class FloatingBarWindow : Window
         if (DeviceCombo.SelectedItem is AudioDeviceItem dev)
         {
             _settings.SelectedDeviceId = dev.Id;
-            DeviceCombo.ToolTip = $"Output device: {dev.DisplayName} (records along without muting)";
+            DeviceCombo.ToolTip = LocalizationService.Instance.F("DeviceTooltip", dev.DisplayName);
             _settingsService.Save(_settings);
         }
     }
@@ -392,6 +405,7 @@ public partial class FloatingBarWindow : Window
         if (saved == true)
         {
             Topmost = _settings.AlwaysOnTop;
+            LocalizationService.Instance.SetLanguage(_settings.Language);
             LoadOutputDevices();
             _recordingsWindow?.SyncSettingsToUi();
             _settingsService.Save(_settings);
@@ -447,8 +461,8 @@ public partial class FloatingBarWindow : Window
         if (unsavedCount > 0)
         {
             var res = System.Windows.MessageBox.Show(
-                $"You have {unsavedCount} unsaved recording(s). Exit SoundSnip and discard them?",
-                "Exit SoundSnip",
+                LocalizationService.Instance.F("ExitUnsavedConfirm", unsavedCount),
+                LocalizationService.Instance.T("ExitTitle"),
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
             if (res != MessageBoxResult.Yes) return;

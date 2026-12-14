@@ -59,14 +59,14 @@
         </Border.Effect>
 
         <StackPanel>
-            <Button Content="Open floating bar" Style="{StaticResource TrayMenuItemStyle}" Click="ShowBar_Click"/>
-            <Button Content="List all recordings" Style="{StaticResource TrayMenuItemStyle}" Click="ListAll_Click"/>
-            <Button Content="Settings..." Style="{StaticResource TrayMenuItemStyle}" Click="Settings_Click"/>
+            <Button x:Name="ShowBarBtn" Content="Open floating bar" Style="{StaticResource TrayMenuItemStyle}" Click="ShowBar_Click"/>
+            <Button x:Name="ListAllBtn" Content="List all recordings" Style="{StaticResource TrayMenuItemStyle}" Click="ListAll_Click"/>
+            <Button x:Name="SettingsBtn" Content="Settings..." Style="{StaticResource TrayMenuItemStyle}" Click="Settings_Click"/>
             <Button x:Name="RecordActionBtn" Content="Start recording" Style="{StaticResource TrayMenuItemStyle}" Click="ToggleRecord_Click"/>
 
             <Rectangle Height="1" Fill="#2D384E" Margin="8,4"/>
 
-            <Button Content="Quit" Style="{StaticResource TrayMenuItemStyle}" Click="Quit_Click"/>
+            <Button x:Name="QuitBtn" Content="Quit" Style="{StaticResource TrayMenuItemStyle}" Click="Quit_Click"/>
         </StackPanel>
     </Border>
 </Window>

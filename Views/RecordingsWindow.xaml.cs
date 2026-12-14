@@ -45,9 +45,25 @@ public partial class RecordingsWindow : Window
 
         WaveformControl.SeekRequested += OnWaveformSeekRequested;
         WaveformControl.TrimChanged += OnWaveformTrimChanged;
+        LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
         InitializeExportControls();
         RefreshSummaryState();
+    }
+
+    private void OnLanguageChanged()
+    {
+        RefreshSummaryState();
+        if (_selectedTrack == null)
+            SelectedTrackTitle.Text = LocalizationService.Instance.T("NoTrackSelected");
+        UpdateReadyFooterText();
+    }
+
+    private void UpdateReadyFooterText()
+    {
+        StatusFooterText.Text = _exporter.HasFfmpeg
+            ? LocalizationService.Instance.T("StatusReadyFfmpeg")
+            : LocalizationService.Instance.T("StatusReadyNative");
     }
 
     public void AllowClose() => _allowClose = true;
@@ -97,9 +113,7 @@ public partial class RecordingsWindow : Window
             ExportBitrateCombo.SelectedIndex = 1;
 
         SaveFolderBox.Text = _settings.OutputDirectory;
-        StatusFooterText.Text = _exporter.HasFfmpeg
-            ? "Ready. Formats available: WAV, M4A, MP3, WMA, FLAC, OGG (ffmpeg detected)."
-            : "Ready. Formats available: WAV, M4A, MP3, WMA (Windows native).";
+        UpdateReadyFooterText();
     }
 
     private void OnTracksCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -118,7 +132,7 @@ public partial class RecordingsWindow : Window
 
         TrackCountBadge.Text = $"({total})";
         EmptyStateText.Visibility = total == 0 ? Visibility.Visible : Visibility.Collapsed;
-        SaveAllBtn.Content = $"Save All ({checkedCount})";
+        SaveAllBtn.Content = LocalizationService.Instance.F("SaveAllCount", checkedCount);
         SaveAllBtn.IsEnabled = checkedCount > 0;
     }
 
@@ -134,7 +148,7 @@ public partial class RecordingsWindow : Window
         if (_selectedTrack == null)
         {
             EditorPanel.IsEnabled = false;
-            SelectedTrackTitle.Text = "No track selected";
+            SelectedTrackTitle.Text = LocalizationService.Instance.T("NoTrackSelected");
             WaveformControl.Peaks = null;
             WaveformControl.TotalDuration = TimeSpan.Zero;
             WaveformControl.TrimStart = TimeSpan.Zero;
@@ -269,8 +283,8 @@ public partial class RecordingsWindow : Window
     {
         if (_tracks.Count == 0) return;
         var confirm = System.Windows.MessageBox.Show(
-            $"Remove all {_tracks.Count} recordings from the list?",
-            "Clear All Recordings",
+            LocalizationService.Instance.F("ClearAllConfirm", _tracks.Count),
+            LocalizationService.Instance.T("ClearAllTitle"),
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -392,7 +406,7 @@ public partial class RecordingsWindow : Window
     {
         using var dialog = new System.Windows.Forms.FolderBrowserDialog
         {
-            Description = "Select output folder for saved audio files",
+            Description = LocalizationService.Instance.T("SelectOutputFolderDesc"),
             SelectedPath = SaveFolderBox.Text,
             UseDescriptionForTitle = true
         };
@@ -434,7 +448,7 @@ public partial class RecordingsWindow : Window
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Save Trimmed Track",
+            Title = LocalizationService.Instance.T("SaveSingleDialogTitle"),
             FileName = safeName + ext,
             DefaultExt = ext,
             InitialDirectory = Directory.Exists(SaveFolderBox.Text) ? SaveFolderBox.Text : Environment.GetFolderPath(Environment.SpecialFolder.MyMusic),
@@ -446,19 +460,19 @@ public partial class RecordingsWindow : Window
         try
         {
             SaveAllBtn.IsEnabled = false;
-            StatusFooterText.Text = $"Exporting {_selectedTrack.Name}...";
+            StatusFooterText.Text = LocalizationService.Instance.F("StatusExporting", _selectedTrack.Name);
             ExportProgressBar.IsIndeterminate = true;
             ExportProgressBar.Visibility = Visibility.Visible;
 
             string dir = Path.GetDirectoryName(dialog.FileName) ?? SaveFolderBox.Text;
             await _exporter.ExportTrackAsync(_selectedTrack, dir, format, GetSelectedBitrate(), dialog.FileName);
             _selectedTrack.Status = "Saved";
-            StatusFooterText.Text = $"Saved: {dialog.FileName}";
+            StatusFooterText.Text = LocalizationService.Instance.F("StatusSavedFile", dialog.FileName);
         }
         catch (Exception ex)
         {
             System.Windows.MessageBox.Show($"Export failed: {ex.Message}", "Export Error", MessageBoxButton.OK, MessageBoxImage.Error);
-            StatusFooterText.Text = "Export failed.";
+            StatusFooterText.Text = LocalizationService.Instance.T("StatusExportFailed");
         }
         finally
         {
@@ -500,7 +514,7 @@ public partial class RecordingsWindow : Window
         for (int i = 0; i < selectedTracks.Count; i++)
         {
             var track = selectedTracks[i];
-            StatusFooterText.Text = $"Saving {i + 1}/{selectedTracks.Count}: {track.Name}...";
+            StatusFooterText.Text = LocalizationService.Instance.F("StatusSavingProgress", i + 1, selectedTracks.Count, track.Name);
             try
             {
                 await _exporter.ExportTrackAsync(track, outputDir, format, bitrate);
@@ -519,11 +533,11 @@ public partial class RecordingsWindow : Window
 
         if (errors.Count == 0)
         {
-            StatusFooterText.Text = $"Saved all {savedCount} track(s) as {format.ToString().ToUpperInvariant()} to {outputDir}";
+            StatusFooterText.Text = LocalizationService.Instance.F("StatusSavedAll", savedCount, format.ToString().ToUpperInvariant(), outputDir);
         }
         else
         {
-            StatusFooterText.Text = $"Saved {savedCount}/{selectedTracks.Count} track(s) ({errors.Count} failed).";
+            StatusFooterText.Text = LocalizationService.Instance.F("StatusSavedPartial", savedCount, selectedTracks.Count, errors.Count);
             System.Windows.MessageBox.Show(
                 $"Some tracks failed to save:\n\n{string.Join("\n", errors)}",
                 "Save All Completed with Errors",

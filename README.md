@@ -22,6 +22,7 @@
   - **MP3** (native Windows Media Foundation / `ffmpeg`)
   - **WMA** (native Windows Media Foundation)
   - **FLAC** & **OGG (Vorbis)** (automatically enabled when `ffmpeg` is available on `PATH`)
+- **Multi-Language UI**: Automatic Windows language detection plus instant switching in Settings across **English**, **简体中文**, **繁體中文**, **日本語**, **한국어**, **Español**, **Deutsch**, and **Français**.
 - **Portable Single-File App**: Stores `settings.json` right next to `SoundSnip.exe`.
 
 ---
@@ -32,8 +33,8 @@ Grab a prebuilt executable from the [Releases](https://github.com/benfy95/SoundS
 
 | Build | Size | Requirements |
 | --- | --- | --- |
-| `SoundSnip-v1.0.0-win-x64-lightweight.exe` | ~870 KB | Requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) |
-| `SoundSnip-v1.0.0-win-x64-standalone.exe` | ~69 MB | Self-contained — runs on any 64-bit Windows 10/11 PC without .NET installed |
+| `SoundSnip-v1.1.0-win-x64-lightweight.exe` | ~890 KB | Requires [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/8.0) |
+| `SoundSnip-v1.1.0-win-x64-standalone.exe` | ~69 MB | Self-contained — runs on any 64-bit Windows 10/11 PC without .NET installed |
 
 ---
 

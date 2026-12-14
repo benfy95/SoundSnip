@@ -1,6 +1,7 @@
 <Window x:Class="SoundSnip.Views.FloatingBarWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:SoundSnip.Services"
         Title="SoundSnip"
         Icon="pack://application:,,,/Assets/soundsnip.ico"
         SizeToContent="WidthAndHeight"
@@ -32,7 +33,7 @@
                        VerticalAlignment="Center"
                        Margin="2,0,6,0"
                        Cursor="SizeAll"
-                       ToolTip="Drag to move floating bar"/>
+                       ToolTip="{Binding [DragTooltip], Source={x:Static services:LocalizationService.Instance}}"/>
 
             <!-- Record / Stop Toggle Button -->
             <Button x:Name="RecordToggleBtn"
@@ -73,7 +74,7 @@
                     CornerRadius="3"
                     Margin="7,0,7,0"
                     VerticalAlignment="Center"
-                    ToolTip="Live output audio level">
+                    ToolTip="{Binding [LevelMeterTooltip], Source={x:Static services:LocalizationService.Instance}}">
                 <Border x:Name="LevelFill"
                         HorizontalAlignment="Left"
                         Width="0"
@@ -89,14 +90,14 @@
                       FontSize="11.5"
                       DisplayMemberPath="DisplayName"
                       SelectionChanged="DeviceCombo_SelectionChanged"
-                      ToolTip="Select output device to record (audio will NOT be muted)"/>
+                      ToolTip="{Binding [DevicePlaceholderTooltip], Source={x:Static services:LocalizationService.Instance}}"/>
 
             <Button Content="↻"
                     Style="{StaticResource IconButton}"
                     FontSize="13"
                     Foreground="#96A0B8"
                     Margin="2,0,6,0"
-                    ToolTip="Refresh output audio devices"
+                    ToolTip="{Binding [RefreshDevicesTooltip], Source={x:Static services:LocalizationService.Instance}}"
                     Click="RefreshDevices_Click"/>
 
             <!-- Divider -->
@@ -109,9 +110,9 @@
                     Padding="9,0"
                     Margin="0,0,4,0"
                     Click="ListAll_Click"
-                    ToolTip="Open all recordings to playback, trim, and save">
+                    ToolTip="{Binding [ListAllTooltip], Source={x:Static services:LocalizationService.Instance}}">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="☰ List All" FontSize="12" VerticalAlignment="Center"/>
+                    <TextBlock Text="{Binding [ListAll], Source={x:Static services:LocalizationService.Instance}}" FontSize="12" VerticalAlignment="Center"/>
                     <Border x:Name="CountPill"
                             Background="#2563EB"
                             CornerRadius="8"
@@ -128,7 +129,7 @@
                     Style="{StaticResource IconButton}"
                     FontSize="14"
                     Foreground="#C5CEE0"
-                    ToolTip="Settings &amp; Shortcut Key"
+                    ToolTip="{Binding [SettingsTooltip], Source={x:Static services:LocalizationService.Instance}}"
                     Click="Settings_Click"/>
 
             <!-- Minimize to Tray -->
@@ -136,7 +137,7 @@
                     Style="{StaticResource IconButton}"
                     FontSize="11"
                     Foreground="#96A0B8"
-                    ToolTip="Hide floating bar to system tray (hotkey stays active)"
+                    ToolTip="{Binding [HideToTrayTooltip], Source={x:Static services:LocalizationService.Instance}}"
                     Click="HideToTray_Click"/>
 
             <!-- Exit -->
@@ -144,7 +145,7 @@
                     Style="{StaticResource IconButton}"
                     FontSize="12"
                     Foreground="#FF7B85"
-                    ToolTip="Exit SoundSnip"
+                    ToolTip="{Binding [ExitTooltip], Source={x:Static services:LocalizationService.Instance}}"
                     Click="Exit_Click"/>
         </StackPanel>
     </Border>

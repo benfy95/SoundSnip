@@ -27,7 +27,12 @@ public partial class TrayMenuWindow : Window
         _onToggleRecord = onToggleRecord;
         _onQuit = onQuit;
 
-        RecordActionBtn.Content = isRecording ? "Stop recording" : "Start recording";
+        var loc = Services.LocalizationService.Instance;
+        ShowBarBtn.Content = loc.T("TrayOpenBar");
+        ListAllBtn.Content = loc.T("TrayListAll");
+        SettingsBtn.Content = loc.T("TraySettings");
+        QuitBtn.Content = loc.T("TrayQuit");
+        RecordActionBtn.Content = isRecording ? loc.T("TrayStopRec") : loc.T("TrayStartRec");
         if (isRecording)
             RecordActionBtn.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 110, 120));
     }

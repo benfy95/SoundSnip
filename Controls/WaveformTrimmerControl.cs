@@ -106,6 +106,7 @@ public class WaveformTrimmerControl : FrameworkElement
         ClipToBounds = true;
         Cursor = Cursors.Hand;
         SnapsToDevicePixels = true;
+        Services.LocalizationService.Instance.LanguageChanged += () => Dispatcher.BeginInvoke(InvalidateVisual);
     }
 
     private double TrackLeft => HorizontalPadding;
@@ -147,7 +148,7 @@ public class WaveformTrimmerControl : FrameworkElement
 
         if (TotalDuration.TotalSeconds <= 0)
         {
-            var emptyText = MakeText("Select a recording to preview & trim", 12, TickTextBrush);
+            var emptyText = MakeText(Services.LocalizationService.Instance.T("WaveformEmpty"), 12, TickTextBrush);
             dc.DrawText(emptyText, new Point((w - emptyText.Width) / 2, midY - emptyText.Height / 2));
             return;
         }
